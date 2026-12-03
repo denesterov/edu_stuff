@@ -49,5 +49,37 @@ def GET_cat():
     return flask.render_template('cat.html', goods=goods)
 
 
+
+@app.route('/ops', methods=['GET'])
+def GET_ops():
+    store = flask.request.args.get('store', default='', type=str)
+    filter = flask.request.args.get('filter', default='', type=str)
+    # page = flask.request.args.get('page', default='', type=str)
+
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+
+        filter_by_store = ''
+        if store != '':
+            filter_by_store = f"AND s.store_id='{store}'"
+
+        filter_by_type = ''
+        if filter != '':
+            if filter == 'arrivals':
+                filter_by_type = f"AND o.operation_type='Поступление'"
+            elif filter == 'sales':
+                filter_by_type = f"AND o.operation_type='Продажа'"
+
+        query = f"SELECT o.id, o.operation_type, p.product_name, o.op_date, o.packs_qty, o.packs_qty * p.price_per_pack, s.address" + \
+        f" FROM operations o, products p, stores s " + \
+        f" WHERE o.product_id=p.product_id AND o.store_id=s.store_id {filter_by_store} {filter_by_type}"
+
+        print(query)
+        cursor.execute(query)
+        operations = cursor.fetchall()
+
+    return flask.render_template('ops.html', operations=operations)
+
+
 init_db()
 app.run(debug=True, port=8000)

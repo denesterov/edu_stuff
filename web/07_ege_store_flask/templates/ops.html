@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>3C Бухгалтерия - Движение товаров</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>💰 Движение товаров</h1>
+
+    <h3> <a href='/'>На главную</a> </h3>
+
+    <h2>Записи:</h2>
+
+    {% for item in operations %}
+        <div class="post">
+            <strong>{{ item[2] }} - {{ item[1] }}</strong> <!-- Адрес -->
+            <p>Дата: {{ item[3] }}</p>
+            <p>Сумма: {{ item[5] }}</p>
+            <p>Адрес магазина: {{ item[6] }}</p>
+        </div>
+    {% endfor %}
+</body>
+</html>
