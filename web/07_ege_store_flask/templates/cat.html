@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>3C Бухгалтерия - Каталог товаров</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>🧹 Каталог товаров</h1>
+
+    <h3> <a href='/'>На главную</a> </h3>
+
+    {% for item in goods %}
+        <div class="post">
+            <p><strong>{{ item[1] }}</strong></p>
+            <p>Отдел: {{ item[2] }}</p>
+            <p>Штук в упаковке: {{ item[3] }}</p>
+            <p>Цена за упаковку: {{ item[4] }}</p>
+        </div>
+    {% endfor %}
+</body>
+</html>

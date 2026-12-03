@@ -39,5 +39,15 @@ def GET_stores():
     return flask.render_template('stores.html', stores=stores, filter_by_district=filter_by_district)
 
 
+@app.route('/cat', methods=['GET'])
+def GET_cat():
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT product_id, product_name, department, units_per_pack, price_per_pack FROM products")
+        goods = cursor.fetchall()
+
+    return flask.render_template('cat.html', goods=goods)
+
+
 init_db()
 app.run(debug=True, port=8000)
