@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Минималистичный Гестбук</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>🏪 Наши магазины</h1>
+
+    <h3> <a href='/'>На главную</a> </h3>
+
+    {% if filter_by_district %}
+      <p> Выбран район - {{ filter_by_district }} &emsp; <a href='/stores'>Показать все</a>
+      </p>
+    {% endif %}
+
+    <h2>Магазины:</h2>
+
+    {% for store in stores %}
+        <div class="post">
+            <strong>{{ store[2] }}</strong> <!-- Адрес -->
+            <p> <a href='/stores?district={{ store[0] }}'>Район {{ store[1] }}</a> </p>
+            <p>
+                <a href='/ops?store={{ store[0] }}&filter=arrivals'>Поступления</a>
+                &emsp;
+                <a href='/ops?store={{ store[0] }}&filter=sales'>Продажи</a>
+            </p>
+        </div>
+    {% endfor %}
+</body>
+</html>

@@ -1,0 +1,43 @@
+import sqlite3
+import flask
+
+
+app = flask.Flask(__name__)
+DB_NAME = 'warehouse.db'
+
+
+def init_db():
+    with open('schema.sql', encoding='utf-8') as schema_file:
+        with sqlite3.connect(DB_NAME) as conn:
+            conn.executescript(schema_file.read())
+            print('База инициализирована')
+
+
+@app.route('/', methods=['GET'])
+def GET_index():
+    return flask.render_template('index.html')
+
+
+@app.route('/stores', methods=['GET'])
+def GET_stores():
+    district = flask.request.args.get('district', default='', type=str)
+    filter_by_district = ''
+
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        district_where = ''
+        if district != '':
+            cursor.execute(f"SELECT district FROM stores WHERE store_id = '{district}'")
+            filter_reply = cursor.fetchone()
+            print(f"Filtering request reply: {filter_reply}")
+            filter_by_district  = filter_reply[0]
+            district_where = f"WHERE district='{filter_by_district}'"
+
+        cursor.execute(f"SELECT store_id, district, address FROM stores {district_where} ORDER BY district DESC")
+        stores = cursor.fetchall()
+
+    return flask.render_template('stores.html', stores=stores, filter_by_district=filter_by_district)
+
+
+init_db()
+app.run(debug=True, port=8000)
