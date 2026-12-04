@@ -1,15 +1,19 @@
+# 28944
+
 def factors(n):
     res = []
     d = 2
-    while n > 1 and d * d <= n:
+    while d * d <= n:
         if n % d == 0:
             res.append(d)
             n = n // d
         else:
             d += 1
-    return res + [n]
+    if len(res):
+        res.append(n)
+    return res
 
-print(factors(1), factors(2))
+print(factors(1), factors(2), factors(20), factors(11))
 
 for n in range(8_996_452, 9_020_000):
     f = factors(n)

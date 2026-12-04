@@ -1,5 +1,7 @@
 # 23384
 
+import math
+
 rectsA = [
     (2, 6, 4, 10), # xmin, xmax, ymin, ymax
     (5, 9, 10, 14),
@@ -11,14 +13,11 @@ rectsB = [
     (20, 26, 9, 14),
 ]
 
-def dist(p1, p2):
-    return ((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2) ** 0.5
-
 def centroid(points):
     mind = None
     c = None
     for pnt in points:
-        d = sum(dist(pnt, p) for p in points)
+        d = sum(math.dist(pnt, p) for p in points)
         if mind is None or d < mind:
             mind = d
             c = pnt
@@ -42,8 +41,8 @@ def solve(rects, name, mode):
         print('Px:', int(10000 * sum(x for x, _ in centers)))
         print('Py:', int(10000 * sum(y for _, y in centers)))
     elif mode == 'B':
-        print('Q1:', int(10000 * min(dist(c, (0.0, 0.0)) for c in centers)))
-        print('Q2:', int(10000 * max(dist(c, (0.0, 0.0)) for c in centers)))
+        print('Q1:', int(10000 * min(math.dist(c, (0.0, 0.0)) for c in centers)))
+        print('Q2:', int(10000 * max(math.dist(c, (0.0, 0.0)) for c in centers)))
 
 solve(rectsA, '27_A_23384.txt', 'A')
 solve(rectsB, '27_B_23384.txt', 'B')
