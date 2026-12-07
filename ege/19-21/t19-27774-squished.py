@@ -1,0 +1,33 @@
+def vic(s, t): return s + t >= 207
+
+def go(s, t, mleft):
+    moves = [(s + 1, t), (s, t + 1), (s * 2, t), (s, t * 2)]
+
+    if any(vic(ss, tt) for ss, tt in moves):
+        return mleft == 1 or mleft == 3
+
+    if mleft > 1:
+        Q = all if mleft == 2 or mleft == 4 else any
+        # Q = any # 19 task ONLY
+        return Q(go(ss, tt, mleft - 1) for ss, tt in moves)
+
+    return False
+
+
+# П - В
+print('19:')
+for t in range(1, 190):
+    if go(17, t, 2):
+        print(t)
+
+# П - В - П
+print('20:')
+for t in range(1, 190):
+    if go(17, t, 3) and not go(17, t, 1):
+        print(t)
+
+# П - В - П - В
+print('21:')
+for t in range(85, 190):
+    if go(17, t, 4) and not go(17, t, 2):
+        print(t)
