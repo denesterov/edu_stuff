@@ -20,5 +20,11 @@
             <p>Адрес магазина: {{ item[6] }}</p>
         </div>
     {% endfor %}
+    {% if page > 0 %}
+        <a href='/ops?page={{ page - 1 }}'>Предыдущая страница</a>
+    {% endif %}
+    {% if page > page_count %}
+        <a href='/ops?page={{ page + 1 }}'>Следующая страница</a>
+    {% endif %}
 </body>
 </html>

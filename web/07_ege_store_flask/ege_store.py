@@ -54,7 +54,7 @@ def GET_cat():
 def GET_ops():
     store = flask.request.args.get('store', default='', type=str)
     filter = flask.request.args.get('filter', default='', type=str)
-    # page = flask.request.args.get('page', default='', type=str)
+    page = flask.request.args.get('page', default=0, type=int)
 
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
@@ -70,15 +70,21 @@ def GET_ops():
             elif filter == 'sales':
                 filter_by_type = f"AND o.operation_type='Продажа'"
 
+        query_count = f"SELECT COUNT(o.id) FROM operations o" # todo WHERE o.store_id={store} {filter_by_type}
+        cursor.execute(query_count)
+        page_count = int(cursor.fetchall()[0][0]) / 10
+
+        offset = 10 * page
         query = f"SELECT o.id, o.operation_type, p.product_name, o.op_date, o.packs_qty, o.packs_qty * p.price_per_pack, s.address" + \
         f" FROM operations o, products p, stores s " + \
-        f" WHERE o.product_id=p.product_id AND o.store_id=s.store_id {filter_by_store} {filter_by_type}"
+        f" WHERE o.product_id=p.product_id AND o.store_id=s.store_id {filter_by_store} {filter_by_type}" +\
+        f" LIMIT 10 OFFSET {offset}"
 
         print(query)
         cursor.execute(query)
         operations = cursor.fetchall()
 
-    return flask.render_template('ops.html', operations=operations)
+    return flask.render_template('ops.html', operations=operations, page=page, page_count=page_count)
 
 
 init_db()
