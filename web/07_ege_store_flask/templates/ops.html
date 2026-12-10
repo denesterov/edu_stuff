@@ -23,7 +23,7 @@
     {% if page > 0 %}
         <a href='/ops?page={{ page - 1 }}'>Предыдущая страница</a>
     {% endif %}
-    {% if page > page_count %}
+    {% if page < page_count %}
         <a href='/ops?page={{ page + 1 }}'>Следующая страница</a>
     {% endif %}
 </body>

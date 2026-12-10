@@ -57,28 +57,35 @@ def GET_ops():
     page = flask.request.args.get('page', default=0, type=int)
 
     with sqlite3.connect(DB_NAME) as conn:
+        PAGE_SIZE = 10
+
         cursor = conn.cursor()
 
-        filter_by_store = ''
+        where = []
         if store != '':
-            filter_by_store = f"AND s.store_id='{store}'"
+            where += [f"o.store_id='{store}'"]
 
-        filter_by_type = ''
         if filter != '':
             if filter == 'arrivals':
-                filter_by_type = f"AND o.operation_type='Поступление'"
+                where += [f"o.operation_type='Поступление'"]
             elif filter == 'sales':
-                filter_by_type = f"AND o.operation_type='Продажа'"
+                where += [f"o.operation_type='Продажа'"]
+
+        where_req = ' AND '.join(where)# Это не тот JOIN, это строки в питоне
 
         query_count = f"SELECT COUNT(o.id) FROM operations o" # todo WHERE o.store_id={store} {filter_by_type}
+        if where_req != '':
+            query_count += " WHERE " + where_req
         cursor.execute(query_count)
-        page_count = int(cursor.fetchall()[0][0]) / 10
+        page_count = (int(cursor.fetchall()[0][0]) + PAGE_SIZE - 1) // PAGE_SIZE # округление вверх
 
-        offset = 10 * page
+        offset = PAGE_SIZE * page
         query = f"SELECT o.id, o.operation_type, p.product_name, o.op_date, o.packs_qty, o.packs_qty * p.price_per_pack, s.address" + \
         f" FROM operations o, products p, stores s " + \
-        f" WHERE o.product_id=p.product_id AND o.store_id=s.store_id {filter_by_store} {filter_by_type}" +\
-        f" LIMIT 10 OFFSET {offset}"
+        f" WHERE o.product_id=p.product_id AND o.store_id=s.store_id"
+        if where_req != '':
+            query += " AND " + where_req
+        query += f" LIMIT 10 OFFSET {offset}"
 
         print(query)
         cursor.execute(query)
