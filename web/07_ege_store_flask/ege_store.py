@@ -41,12 +41,23 @@ def GET_stores():
 
 @app.route('/cat', methods=['GET'])
 def GET_cat():
+    dept = flask.request.args.get('department', default='', type=str)
+
     with sqlite3.connect(DB_NAME) as conn:
         cursor = conn.cursor()
-        cursor.execute(f"SELECT product_id, product_name, department, units_per_pack, price_per_pack FROM products")
+        cursor.execute(f"SELECT department FROM products GROUP BY department")
+        departments = cursor.fetchall()
+        print(departments)
+
+    with sqlite3.connect(DB_NAME) as conn:
+        cursor = conn.cursor()
+        query = f"SELECT product_id, product_name, department, units_per_pack, price_per_pack FROM products"
+        if dept != '':
+            query = query + f" WHERE department = '{dept}'"
+        cursor.execute(query)
         goods = cursor.fetchall()
 
-    return flask.render_template('cat.html', goods=goods)
+    return flask.render_template('cat.html', goods=goods, departments=departments)
 
 
 

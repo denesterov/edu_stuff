@@ -10,6 +10,10 @@
 
     <h3> <a href='/'>На главную</a> </h3>
 
+    {% for item in departments %}
+        <a href='/cat?department={{ item[0] }}'>Отдел {{ item[0] }}</a>
+    {% endfor %}
+
     {% for item in goods %}
         <div class="post">
             <p><strong>{{ item[1] }}</strong></p>
