@@ -345,9 +345,12 @@ function parseFieldText(text) {
 
   const bodyLines = lines.slice(1).filter(l => l.trim() !== '');
   if (bodyLines.length === 0) throw new Error('Нет строк поля');
-  const n = bodyLines.length;
+
+  // все строки должны быть одинаковой длины
+  const width = bodyLines[0].length;
+  if (width === 0) throw new Error('Пустая строка поля');
   for (const l of bodyLines) {
-    if (l.length !== n) throw new Error(`Строка должна быть длины ${n}`);
+    if (l.length !== width) throw new Error(`Все строки должны быть длины ${width}`);
     for (const c of l) {
       if ('SEXO.'.indexOf(c) === -1) throw new Error(`Недопустимый символ "${c}"`);
     }
