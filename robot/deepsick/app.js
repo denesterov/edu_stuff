@@ -512,25 +512,35 @@ function renderCodeLines() {
   codeLinesDiv.innerHTML = '';
   codeLineEls = {};
   if (!code) return;
-  const flat = [];
+
+  const srcLines = codeArea.value.split(/\r?\n/);
+  const activeLines = new Map(); // codeLine -> {cmd, args}
+
   function walk(block, indent) {
     for (const c of block) {
-      flat.push({ c: c, indent: indent });
+      activeLines.set(c.codeLine, { cmd: c.cmd, args: c.args, indent });
       if (c.block) walk(c.block, indent + 2);
     }
   }
   walk(code.block, 0);
-  flat.sort((a, b) => a.c.codeLine - b.c.codeLine);
-  for (const item of flat) {
-    const c = item.c;
-    const indent = item.indent;
+
+  for (let i = 0; i < srcLines.length; i++) {
     const el = document.createElement('div');
     el.className = 'code-line';
-    el.dataset.line = c.codeLine;
-    const num = String(c.codeLine + 1).padStart(2, '0');
-    el.textContent = num + ': ' + ' '.repeat(indent) + c.cmd + (c.args ? ':' : '') + ' ' + c.args;
+    el.dataset.line = i;
+
+    const num = String(i + 1).padStart(2, '0');
+    const info = activeLines.get(i);
+
+    if (info) {
+      el.textContent = num + ': ' + ' '.repeat(info.indent) + info.cmd +
+                       (info.args ? ':' : '') + ' ' + info.args;
+    } else {
+      el.textContent = num + ': ' + srcLines[i];
+    }
+
     codeLinesDiv.appendChild(el);
-    codeLineEls[c.codeLine] = el;
+    codeLineEls[i] = el;
   }
 }
 
