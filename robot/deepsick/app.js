@@ -679,7 +679,12 @@ canvas.addEventListener('mousedown', function (ev) {
 });
 
 canvas.addEventListener('mousemove', function (ev) {
-  if (!dragState || !M) return;
+  if (!dragState || !M)
+    return;
+
+  //if (M.isRunning)
+  //  return;
+
   const rect = canvas.getBoundingClientRect();
   const mx = ev.clientX - rect.left;
   const my = ev.clientY - rect.top;
@@ -697,17 +702,19 @@ canvas.addEventListener('mousemove', function (ev) {
   if (ny >= field.height) ny = field.height - 1;
 
   // нельзя ставить робота на стену
-  if (field.field[nx + ',' + ny] === 'X') return;
+  if (field.field[nx + ',' + ny] === 'X')
+    return;
 
-  if (nx !== M.x || ny !== M.y) {
-    M.x = nx;
-    M.y = ny;
-    // при перемещении сбрасываем след — старое положение больше не актуально
-    robotTrace = [];
-    lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
-    drawField();
-    updateStatus();
-  }
+  if (nx === M.x && ny === M.y)
+    return;
+
+  field.start = { x: nx, y: ny };
+  M.x = nx;
+  M.y = ny;
+  robotTrace = [];
+  lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
+  drawField();
+  updateStatus();
 });
 
 canvas.addEventListener('mouseup', function (ev) {
@@ -735,7 +742,9 @@ canvas.addEventListener('mouseleave', function () {
 let clickCandidate = null;
 
 canvas.addEventListener('mousedown', function (ev) {
-  if (!M || ev.button !== 0) return;
+  if (!M || ev.button !== 0)
+    return;
+
   const rect = canvas.getBoundingClientRect();
   const mx = ev.clientX - rect.left;
   const my = ev.clientY - rect.top;
@@ -761,6 +770,41 @@ canvas.addEventListener('mouseup', function (ev) {
     saveToStorage();
   }
   clickCandidate = null;
+});
+
+/* ---------- ПКМ по клетке — стена вкл/выкл ---------- */
+canvas.addEventListener('contextmenu', function (ev) {
+  ev.preventDefault();
+  if (!M)
+    return;
+
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  const cx = Math.floor(mx / CELL);
+  const cy = Math.floor(my / CELL);
+  if (cx < 0 || cy < 0 || cx >= field.width || cy >= field.height)
+    return;
+  if (M.x === cx && M.y === cy) // нельзя ставить стену на клетку с роботом
+    return;
+
+  const key = cx + ',' + cy;
+  if (field.field[key] === 'X') {
+    delete field.field[key];
+  } else {
+    field.field[key] = 'X';
+    field.bonuses = field.bonuses.filter(b => !(b.x === cx && b.y === cy));
+    if (field.start && field.start.x === cx && field.start.y === cy) field.start = null;
+    if (field.finish && field.finish.x === cx && field.finish.y === cy) field.finish = null;
+  }
+  if (field.start) {
+    M = new Machine(code, field);
+    robotTrace = [];
+    lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
+  }
+  drawField();
+  updateStatus();
+  saveToStorage();
 });
 
 /* ---------- Копирование/вставка поля ---------- */
