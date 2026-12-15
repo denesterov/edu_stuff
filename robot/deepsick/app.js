@@ -651,16 +651,108 @@ btnRotate.addEventListener('click', function () {
   saveToStorage();
 });
 
-/* ---------- Клик по роботу — поворот ---------- */
-canvas.addEventListener('click', function (ev) {
-  if (!M) return;
-  const rect = canvas.getBoundingClientRect();
-  const mx = ev.clientX - rect.left;
-  const my = ev.clientY - rect.top;
+/* ---------- Попадание в робота ---------- */
+function pointInRobot(mx, my) {
+  if (!M) return false;
   const rx = M.x * CELL + CELL / 2;
   const ry = M.y * CELL + CELL / 2;
   const s = CELL / 2;
-  if (Math.abs(mx - rx) <= s && Math.abs(my - ry) <= s) {
+  return Math.abs(mx - rx) <= s && Math.abs(my - ry) <= s;
+}
+
+/* ---------- Клик/перетаскивание робота ---------- */
+let dragState = null; // {offsetX, offsetY} — смещение точки захвата от центра робота
+
+canvas.addEventListener('mousedown', function (ev) {
+  if (!M || ev.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  if (!pointInRobot(mx, my)) return;
+
+  // запоминаем смещение курсора относительно центра робота,
+  // чтобы при перетаскивании робот не "прыгал" под курсор
+  const rx = M.x * CELL + CELL / 2;
+  const ry = M.y * CELL + CELL / 2;
+  dragState = { offsetX: mx - rx, offsetY: my - ry };
+  canvas.style.cursor = 'grabbing';
+});
+
+canvas.addEventListener('mousemove', function (ev) {
+  if (!dragState || !M) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+
+  // координаты центра робота с учётом смещения захвата
+  const cx = mx - dragState.offsetX;
+  const cy = my - dragState.offsetY;
+
+  // переводим в индекс клетки и зажимаем в границы поля
+  let nx = Math.floor(cx / CELL);
+  let ny = Math.floor(cy / CELL);
+  if (nx < 0) nx = 0;
+  if (ny < 0) ny = 0;
+  if (nx >= field.width) nx = field.width - 1;
+  if (ny >= field.height) ny = field.height - 1;
+
+  // нельзя ставить робота на стену
+  if (field.field[nx + ',' + ny] === 'X') return;
+
+  if (nx !== M.x || ny !== M.y) {
+    M.x = nx;
+    M.y = ny;
+    // при перемещении сбрасываем след — старое положение больше не актуально
+    robotTrace = [];
+    lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
+    drawField();
+    updateStatus();
+  }
+});
+
+canvas.addEventListener('mouseup', function (ev) {
+  if (!dragState) return;
+  dragState = null;
+  canvas.style.cursor = 'pointer';
+  if (M) {
+    // сохраняем новое положение робота в localStorage
+    saveToStorage();
+  }
+});
+
+// если курсор ушёл с канваса — тоже завершаем перетаскивание
+canvas.addEventListener('mouseleave', function () {
+  if (dragState) {
+    dragState = null;
+    canvas.style.cursor = 'pointer';
+    if (M) saveToStorage();
+  }
+});
+
+/* ---------- Клик по роботу — поворот ---------- */
+// Клик без перемещения (mousedown + mouseup на том же месте) вращает робота.
+// Чтобы отличить клик от перетаскивания, запоминаем позицию на mousedown.
+let clickCandidate = null;
+
+canvas.addEventListener('mousedown', function (ev) {
+  if (!M || ev.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  if (pointInRobot(mx, my)) {
+    clickCandidate = { x: mx, y: my };
+  }
+});
+
+canvas.addEventListener('mouseup', function (ev) {
+  if (!M || !clickCandidate) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = ev.clientX - rect.left;
+  const my = ev.clientY - rect.top;
+  const dx = mx - clickCandidate.x;
+  const dy = my - clickCandidate.y;
+  // если курсор почти не сдвинулся — это клик, поворачиваем
+  if (Math.abs(dx) < 3 && Math.abs(dy) < 3) {
     const ndx = -M.dirY, ndy = M.dirX;
     M.dirX = ndx; M.dirY = ndy;
     lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
@@ -668,36 +760,7 @@ canvas.addEventListener('click', function (ev) {
     updateStatus();
     saveToStorage();
   }
-});
-
-/* ---------- ПКМ по клетке — стена вкл/выкл ---------- */
-canvas.addEventListener('contextmenu', function (ev) {
-  ev.preventDefault();
-  if (!M) return;
-  const rect = canvas.getBoundingClientRect();
-  const mx = ev.clientX - rect.left;
-  const my = ev.clientY - rect.top;
-  const cx = Math.floor(mx / CELL);
-  const cy = Math.floor(my / CELL);
-  if (cx < 0 || cy < 0 || cx >= field.width || cy >= field.height) return;
-
-  const key = cx + ',' + cy;
-  if (field.field[key] === 'X') {
-    delete field.field[key];
-  } else {
-    field.field[key] = 'X';
-    field.bonuses = field.bonuses.filter(b => !(b.x === cx && b.y === cy));
-    if (field.start && field.start.x === cx && field.start.y === cy) field.start = null;
-    if (field.finish && field.finish.x === cx && field.finish.y === cy) field.finish = null;
-  }
-  if (field.start) {
-    M = new Machine(code, field);
-    robotTrace = [];
-    lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
-  }
-  drawField();
-  updateStatus();
-  saveToStorage();
+  clickCandidate = null;
 });
 
 /* ---------- Копирование/вставка поля ---------- */
