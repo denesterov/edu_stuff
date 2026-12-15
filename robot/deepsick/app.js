@@ -273,7 +273,7 @@ const btnReset = document.getElementById('btnReset');
 const btnCopyField = document.getElementById('btnCopyField');
 const btnPasteField = document.getElementById('btnPasteField');
 const btnRotate = document.getElementById('btnRotate');
-const chkFast = document.getElementById('chkFast');
+const btnFast = document.getElementById('btnFast');
 
 let code = null;
 let codeDirty = false;
@@ -623,7 +623,7 @@ function tick() {
     if (!M.isRunning)
       stopPlayback();
   }
-  const delay = chkFast.checked ? TIME_STEP_FAST : TIME_STEP;
+  const delay = btnFast.classList.contains('active') ? TIME_STEP_FAST : TIME_STEP;
   timerId = setTimeout(tick, delay);
 }
 
@@ -648,6 +648,10 @@ function setCodeReadonly(ro) {
 }
 
 codeArea.addEventListener('input', function() { codeDirty = true; });
+
+btnFast.addEventListener('click', function () {
+  btnFast.classList.toggle('active');
+});
 
 btnStartStop.addEventListener('click', function () {
   if (!M) initMachine();
