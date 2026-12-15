@@ -237,8 +237,9 @@ class Machine {
 const CELL = 50;
 const MARGIN = 5;
 const MARGIN_O = 10;
-const TIME_STEP = 500;
-const TIME_STEP_FAST = 100;
+const TIME_STEP = 400;
+const TIME_STEP_FAST = 80;
+const AUTOSAVE_PERIOD = 10000;
 const STORAGE_CODE = 'robot_code_v1';
 const STORAGE_FIELD = 'robot_field_v1';
 
@@ -606,6 +607,7 @@ function tick() {
       playbackOn = false;
       btnStartStop.textContent = '▶ Пуск';
       btnStartStop.classList.remove('active');
+      setCodeReadonly(false);
     }
   }
   const delay = chkFast.checked ? TIME_STEP_FAST : TIME_STEP;
@@ -613,11 +615,23 @@ function tick() {
 }
 
 /* ---------- Кнопки ---------- */
+function setCodeReadonly(ro) {
+  codeArea.readOnly = ro;
+  if (ro) codeArea.blur(); // снять фокус, чтобы было видно, что редактировать нельзя
+}
+
 btnStartStop.addEventListener('click', function () {
   if (!M) initMachine();
   playbackOn = !playbackOn;
-  btnStartStop.textContent = playbackOn ? '⏸ Пауза' : '▶ Пуск';
-  btnStartStop.classList.toggle('active', playbackOn);
+  if (playbackOn) {
+    btnStartStop.textContent = '⏸ Пауза';
+    btnStartStop.classList.add('active');
+    setCodeReadonly(true);
+  } else {
+    btnStartStop.textContent = '▶ Пуск';
+    btnStartStop.classList.remove('active');
+    setCodeReadonly(false);
+  }
 });
 
 btnStep.addEventListener('click', function () {
@@ -625,13 +639,16 @@ btnStep.addEventListener('click', function () {
   playbackOn = false;
   btnStartStop.textContent = '▶ Пуск';
   btnStartStop.classList.remove('active');
+  setCodeReadonly(true);       // на время шага
   executeOneStep();
+  setCodeReadonly(false);      // после шага — снова можно редактировать
 });
 
 function doReset() {
   playbackOn = false;
   btnStartStop.textContent = '▶ Пуск';
   btnStartStop.classList.remove('active');
+  setCodeReadonly(false);
   try {
     compileCode();
   } catch (e) {
@@ -865,8 +882,10 @@ btnPasteField.addEventListener('click', function () {
 /* ---------- Автосохранение ---------- */
 let saveTimeout = null;
 function scheduleSave() {
+  if (codeArea.readOnly)
+    return;
   clearTimeout(saveTimeout);
-  saveTimeout = setTimeout(saveToStorage, 400);
+  saveTimeout = setTimeout(saveToStorage, AUTOSAVE_PERIOD);
 }
 codeArea.addEventListener('input', scheduleSave);
 
