@@ -464,18 +464,37 @@ function drawRobot() {
   if (!M) return;
   const c = cellCenter(M.x, M.y);
   const s = CELL / 2 - MARGIN_O;
+
+  // квадрат корпуса
   ctx.fillStyle = '#27ae60';
   ctx.fillRect(c.x - s, c.y - s, s * 2, s * 2);
   ctx.strokeStyle = '#1e8449';
   ctx.lineWidth = 2;
   ctx.strokeRect(c.x - s, c.y - s, s * 2, s * 2);
 
+  // "носик": треугольник в локальных координатах (вперёд = +X),
+  // затем поворачиваем в соответствии с направлением робота
+  const tipX = s * 0.9, tipY = 0;
+  const baseX = s * 0.3, baseY = s * 0.55;
+
+  // матрица поворота из локальных (lx, ly) в экранные (x, y)
+  // dirX, dirY — единичный вектор "вперёд" робота
+  // перпендикуляр вправо = (-dirY, dirX)
+  function localToScreen(lx, ly) {
+    return {
+      x: c.x + lx * M.dirX + ly * (-M.dirY),
+      y: c.y + lx * M.dirY + ly * M.dirX
+    };
+  }
+
+  const pTip = localToScreen(tipX, tipY);
+  const pL = localToScreen(baseX, -baseY);
+  const pR = localToScreen(baseX, baseY);
+
   ctx.beginPath();
-  ctx.moveTo(c.x + M.dirX * s, c.y + M.dirY * s);
-  ctx.lineTo(c.x + M.dirX * s - M.dirY * s * 0.45 - M.dirX * s * 0.35,
-             c.y + M.dirY * s + M.dirX * s * 0.45 - M.dirY * s * 0.35);
-  ctx.lineTo(c.x + M.dirX * s + M.dirY * s * 0.45 - M.dirX * s * 0.35,
-             c.y + M.dirY * s - M.dirX * s * 0.45 - M.dirY * s * 0.35);
+  ctx.moveTo(pTip.x, pTip.y);
+  ctx.lineTo(pL.x, pL.y);
+  ctx.lineTo(pR.x, pR.y);
   ctx.closePath();
   ctx.fillStyle = '#145a32';
   ctx.fill();
