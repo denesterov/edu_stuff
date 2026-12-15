@@ -276,6 +276,7 @@ const btnRotate = document.getElementById('btnRotate');
 const chkFast = document.getElementById('chkFast');
 
 let code = null;
+let codeDirty = false;
 let field = null;
 let M = null;
 let playbackOn = false;
@@ -584,13 +585,19 @@ function updateTrace() {
 
 /* ---------- Инициализация ВМ ---------- */
 function compileCode() {
-  code = new Code(codeArea.value);
-  renderCodeLines();
+  try {
+    code = new Code(codeArea.value);
+  } catch(e) {
+    statusDiv.textContent = 'Ошибка в программе: ' + e.message;
+    statusDiv.classList.add('error');
+    code = new Code('');
+  }
+  codeDirty = false
   hilitedLine = null;
+  renderCodeLines();
 }
 
 function initMachine() {
-  if (!code) compileCode();
   M = new Machine(code, field);
   robotTrace = [];
   lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
@@ -640,31 +647,38 @@ function setCodeReadonly(ro) {
   if (ro) codeArea.blur(); // снять фокус, чтобы было видно, что редактировать нельзя
 }
 
+codeArea.addEventListener('input', function() { codeDirty = true; });
+
 btnStartStop.addEventListener('click', function () {
   if (!M) initMachine();
 
   if (playbackOn)
     stopPlayback();
-  else
+  else {
+    if (codeDirty)
+      doReset()
+
     startPlayback();
+  }
 });
 
 btnStep.addEventListener('click', function () {
   if (!M) initMachine();
+  if (playbackOn)
+    return;
+
+  if (codeDirty)
+      doReset()
+
   playbackOn = true;
   executeOneStep();
   playbackOn = false;
 });
 
-function doReset() {
+function doReset()
+{
   stopPlayback();
-  try {
-    compileCode();
-  } catch (e) {
-    statusDiv.textContent = 'Ошибка в программе: ' + e.message;
-    statusDiv.classList.add('error');
-    return;
-  }
+  compileCode();
   initMachine();
 }
 
@@ -867,7 +881,6 @@ btnPasteField.addEventListener('click', function () {
     try {
       const normalized = parseFieldText(text);
       field = new Field(normalized);
-      compileCode();
       initMachine();
       saveToStorage();
       statusDiv.textContent = 'Поле вставлено';
@@ -890,7 +903,8 @@ btnPasteField.addEventListener('click', function () {
 
 /* ---------- Автосохранение ---------- */
 let saveTimeout = null;
-function scheduleSave() {
+function scheduleSave()
+{
   if (codeArea.readOnly)
     return;
   clearTimeout(saveTimeout);
@@ -901,14 +915,9 @@ codeArea.addEventListener('input', scheduleSave);
 /* ---------- Инициализация ---------- */
 function init() {
   const fieldText = loadFromStorage();
-  try {
-    compileCode();
-  } catch (e) {
-    statusDiv.textContent = 'Ошибка в программе: ' + e.message;
-    statusDiv.classList.add('error');
-    code = new Code('');
-    renderCodeLines();
-  }
+
+  compileCode();
+
   try {
     field = new Field(fieldText);
   } catch (e) {
@@ -916,6 +925,7 @@ function init() {
     statusDiv.classList.add('error');
     field = new Field(defaultField);
   }
+
   try {
     initMachine();
   } catch (e) {
