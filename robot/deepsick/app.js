@@ -765,6 +765,7 @@ canvas.addEventListener('mouseup', function (ev) {
     const ndx = -M.dirY, ndy = M.dirX;
     M.dirX = ndx; M.dirY = ndy;
     lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
+    field.startDir = [this.dirX, this.dirY]
     drawField();
     updateStatus();
     saveToStorage();
