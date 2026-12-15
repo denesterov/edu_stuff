@@ -613,18 +613,28 @@ function executeOneStep() {
 function tick() {
   if (playbackOn && M && M.isRunning) {
     executeOneStep();
-    if (!M.isRunning) {
-      playbackOn = false;
-      btnStartStop.textContent = '▶ Пуск';
-      btnStartStop.classList.remove('active');
-      setCodeReadonly(false);
-    }
+    if (!M.isRunning)
+      stopPlayback();
   }
   const delay = chkFast.checked ? TIME_STEP_FAST : TIME_STEP;
   timerId = setTimeout(tick, delay);
 }
 
 /* ---------- Кнопки ---------- */
+function stopPlayback() {
+  playbackOn = false;
+  btnStartStop.textContent = '▶ Пуск';
+  btnStartStop.classList.remove('active');
+  setCodeReadonly(false);
+}
+
+function startPlayback() {
+  playbackOn = true;
+  btnStartStop.textContent = '⏸ Пауза';
+  btnStartStop.classList.add('active');
+  setCodeReadonly(true);
+}
+
 function setCodeReadonly(ro) {
   codeArea.readOnly = ro;
   if (ro) codeArea.blur(); // снять фокус, чтобы было видно, что редактировать нельзя
@@ -632,33 +642,22 @@ function setCodeReadonly(ro) {
 
 btnStartStop.addEventListener('click', function () {
   if (!M) initMachine();
-  playbackOn = !playbackOn;
-  if (playbackOn) {
-    btnStartStop.textContent = '⏸ Пауза';
-    btnStartStop.classList.add('active');
-    setCodeReadonly(true);
-  } else {
-    btnStartStop.textContent = '▶ Пуск';
-    btnStartStop.classList.remove('active');
-    setCodeReadonly(false);
-  }
+
+  if (playbackOn)
+    stopPlayback();
+  else
+    startPlayback();
 });
 
 btnStep.addEventListener('click', function () {
   if (!M) initMachine();
-  playbackOn = false;
-  btnStartStop.textContent = '▶ Пуск';
-  btnStartStop.classList.remove('active');
-  setCodeReadonly(true);       // на время шага
+  playbackOn = true;
   executeOneStep();
-  setCodeReadonly(false);      // после шага — снова можно редактировать
+  playbackOn = false;
 });
 
 function doReset() {
-  playbackOn = false;
-  btnStartStop.textContent = '▶ Пуск';
-  btnStartStop.classList.remove('active');
-  setCodeReadonly(false);
+  stopPlayback();
   try {
     compileCode();
   } catch (e) {
