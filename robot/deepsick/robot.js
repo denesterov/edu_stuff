@@ -808,7 +808,7 @@ canvas.addEventListener('mouseup', function (ev) {
     const ndx = -M.dirY, ndy = M.dirX;
     M.dirX = ndx; M.dirY = ndy;
     lastRobotPos = { x: M.x, y: M.y, dx: M.dirX, dy: M.dirY };
-    field.startDir = [this.dirX, this.dirY]
+    field.startDir = [M.dirX, M.dirY]
     drawField();
     updateStatus();
     saveToStorage();
@@ -838,8 +838,11 @@ canvas.addEventListener('contextmenu', function (ev) {
   } else {
     field.field[key] = 'X';
     field.bonuses = field.bonuses.filter(b => !(b.x === cx && b.y === cy));
-    if (field.start && field.start.x === cx && field.start.y === cy) field.start = null;
-    if (field.finish && field.finish.x === cx && field.finish.y === cy) field.finish = null;
+
+    if (field.start && field.start.x === cx && field.start.y === cy)
+      field.start = null;
+    if (field.finish && field.finish.x === cx && field.finish.y === cy)
+      field.finish = null;
   }
   if (field.start) {
     M = new Machine(code, field);
