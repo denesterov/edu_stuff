@@ -277,6 +277,7 @@ const btnFast = document.getElementById('btnFast');
 
 let code = null;
 let codeDirty = false;
+let codeError = null;
 let field = null;
 let M = null;
 let playbackOn = false;
@@ -560,10 +561,21 @@ function updateHighlight() {
 /* ---------- Статус ---------- */
 function updateStatus() {
   statusDiv.classList.remove('error', 'finish');
-  if (!M) { statusDiv.textContent = 'Готов'; return; }
-  statusDiv.textContent = M.debugStatus();
-  if (M.errorMessage) statusDiv.classList.add('error');
-  else if (!M.isRunning && !M.errorMessage) statusDiv.classList.add('finish');
+  if (!M) {
+    statusDiv.textContent = 'Готов'; return;
+  }
+
+  if (codeError) {
+    statusDiv.textContent = codeError;
+    statusDiv.classList.add('error');
+  } else {
+    statusDiv.textContent = M.debugStatus();
+    if (M.errorMessage)
+      statusDiv.classList.add('error');
+    else if (!M.isRunning && !M.errorMessage)
+      statusDiv.classList.add('finish');
+  }
+
   counterSpan.textContent = M.bonusScore;
 }
 
@@ -585,14 +597,15 @@ function updateTrace() {
 
 /* ---------- Инициализация ВМ ---------- */
 function compileCode() {
+  codeError = null
   try {
     code = new Code(codeArea.value);
+    codeDirty = false
   } catch(e) {
-    statusDiv.textContent = 'Ошибка в программе: ' + e.message;
-    statusDiv.classList.add('error');
+    codeError = 'Ошибка в программе: ' + e.message
     code = new Code('');
   }
-  codeDirty = false
+
   hilitedLine = null;
   renderCodeLines();
 }
